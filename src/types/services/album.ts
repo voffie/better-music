@@ -1,11 +1,7 @@
-import { SimplifiedTrackSchema } from "@schemas/services/track";
-import {
-  copyrightSchema,
-  externalIdsSchema,
-  PageSchema,
-  SimplifiedAlbumSchema,
-} from "@schemas/shared";
 import { Schema } from "effect";
+
+import { copyrightSchema, externalIdsSchema, PageSchema, SimplifiedAlbumSchema } from "../shared.ts";
+import { SimplifiedTrackSchema } from "./track.ts";
 
 export const AlbumSchema = Schema.Struct({
   ...SimplifiedAlbumSchema.fields,
@@ -13,12 +9,12 @@ export const AlbumSchema = Schema.Struct({
   copyrights: Schema.Array(copyrightSchema),
   external_ids: externalIdsSchema,
   genres: Schema.Array(Schema.String),
-  label: Schema.String,
+  label: Schema.String
 });
 
 export const SavedAlbumSchema = Schema.Struct({
   added_at: Schema.optional(Schema.String),
-  album: Schema.optional(AlbumSchema),
+  album: Schema.optional(AlbumSchema)
 });
 
 export type GetAlbumRequest = {
@@ -31,6 +27,7 @@ export type GetAlbumRequest = {
 };
 
 export const GetAlbumResponseSchema = AlbumSchema;
+
 export type GetAlbumResponse = Schema.Schema.Type<typeof GetAlbumResponseSchema>;
 
 export type GetSeveralAlbumRequest = {
@@ -39,10 +36,11 @@ export type GetSeveralAlbumRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export const GetSeveralAlbumResponseSchema = Schema.Array(AlbumSchema);
+
 export type GetSeveralAlbumResponse = Schema.Schema.Type<typeof GetSeveralAlbumResponseSchema>;
 
 export type GetAlbumTracksRequest = {
@@ -55,9 +53,11 @@ export type GetAlbumTracksRequest = {
 };
 
 export const GetAlbumTracksResponseSchema = PageSchema(SimplifiedTrackSchema);
+
 export type GetAlbumTracksResponse = Schema.Schema.Type<typeof GetAlbumTracksResponseSchema>;
 
 export const GetSavedAlbumResponseSchema = PageSchema(SavedAlbumSchema);
+
 export type GetSavedAlbumResponse = Schema.Schema.Type<typeof GetSavedAlbumResponseSchema>;
 
 export type SaveAlbumRequest = {
@@ -66,7 +66,7 @@ export type SaveAlbumRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export type RemoveAlbumRequest = {
@@ -75,7 +75,7 @@ export type RemoveAlbumRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export type CheckSavedAlbumRequest = {
@@ -84,8 +84,9 @@ export type CheckSavedAlbumRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export const GetNewReleasesResponseSchema = PageSchema(SimplifiedAlbumSchema);
+
 export type GetNewReleasesResponse = Schema.Schema.Type<typeof GetNewReleasesResponseSchema>;

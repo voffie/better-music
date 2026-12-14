@@ -1,41 +1,42 @@
-import type { AuthService } from "@auth/index";
-import type { ApiError } from "@errors";
-import { guardArrays, guardId, guardIds, guardLimit, guardMarket, guardOffset } from "@guards";
-import type { AlbumRetrievalOptions, MarketOnlyOptions } from "@schemas/options";
+import { Context, Effect, Layer } from "effect";
+import { IllegalArgumentException } from "effect/Cause";
+
+import type { AuthService } from "../auth/index.ts";
+import type { ApiError } from "../errors/index.ts";
+import { guardArrays, guardId, guardIds, guardLimit, guardMarket, guardOffset } from "../guards/index.ts";
+import { makeRequest } from "../transporter.ts";
+import type { AlbumRetrievalOptions, MarketOnlyOptions } from "../types/options.ts";
+import type {
+  GetArtistAlbumRequest,
+  GetArtistAlbumResponse,
+  GetArtistRequest,
+  GetArtistResponse,
+  GetArtistTopTracksRequest,
+  GetArtistTopTracksResponse,
+  GetSeveralArtistRequest,
+  GetSeveralArtistResponse
+} from "../types/services/artist.ts";
 import {
   GetArtistAlbumResponseSchema,
   GetArtistResponseSchema,
   GetArtistTopTracksResponseSchema,
-  GetSeveralArtistResponseSchema,
-  type GetArtistAlbumRequest,
-  type GetArtistAlbumResponse,
-  type GetArtistRequest,
-  type GetArtistResponse,
-  type GetArtistTopTracksRequest,
-  type GetArtistTopTracksResponse,
-  type GetSeveralArtistRequest,
-  type GetSeveralArtistResponse,
-} from "@schemas/services/artist";
-import { makeRequest } from "@transporter";
-import { Context, Effect, Layer } from "effect";
-import { IllegalArgumentException } from "effect/Cause";
+  GetSeveralArtistResponseSchema
+} from "../types/services/artist.ts";
 
 export class ArtistService extends Context.Tag("ArtistService")<
   ArtistService,
   {
-    readonly get: (
-      request: GetArtistRequest,
-    ) => Effect.Effect<GetArtistResponse, ApiError, AuthService>;
+    readonly get: (request: GetArtistRequest) => Effect.Effect<GetArtistResponse, ApiError, AuthService>;
     readonly getMany: (
-      request: GetSeveralArtistRequest,
+      request: GetSeveralArtistRequest
     ) => Effect.Effect<GetSeveralArtistResponse, ApiError, AuthService>;
     readonly getAlbums: (
       request: GetArtistAlbumRequest,
-      options?: AlbumRetrievalOptions,
+      options?: AlbumRetrievalOptions
     ) => Effect.Effect<GetArtistAlbumResponse, ApiError, AuthService>;
     readonly getTopTracks: (
       request: GetArtistTopTracksRequest,
-      options?: MarketOnlyOptions,
+      options?: MarketOnlyOptions
     ) => Effect.Effect<GetArtistTopTracksResponse, ApiError, AuthService>;
   }
 >() {}
@@ -51,7 +52,7 @@ export const ArtistServiceLive = Layer.effect(
 
         return makeRequest({
           route: `artists/${id.trim()}`,
-          schema: GetArtistResponseSchema,
+          schema: GetArtistResponseSchema
         });
       },
       getMany: (request: GetSeveralArtistRequest) => {
@@ -63,7 +64,7 @@ export const ArtistServiceLive = Layer.effect(
 
         return makeRequest({
           route: `artists?ids=${encodedIds}`,
-          schema: GetSeveralArtistResponseSchema,
+          schema: GetSeveralArtistResponseSchema
         });
       },
       getAlbums: (request: GetArtistAlbumRequest, options?: AlbumRetrievalOptions) => {
@@ -71,22 +72,28 @@ export const ArtistServiceLive = Layer.effect(
 
         guardId(id, "[ArtistService/GetAlbums] Artist id");
 
-        if (options?.limit != null) guardLimit(options.limit, 10, "[ArtistService/GetAlbums]");
-        if (options?.market != null) guardMarket(options.market, "[ArtistService/GetAlbums]");
-        if (options?.offset != null) guardOffset(options.offset, "[ArtistService/GetAlbums]");
+        if (options?.limit != null) {
+          guardLimit(options.limit, 10, "[ArtistService/GetAlbums]");
+        }
+
+        if (options?.market != null) {
+          guardMarket(options.market, "[ArtistService/GetAlbums]");
+        }
+
+        if (options?.offset != null) {
+          guardOffset(options.offset, "[ArtistService/GetAlbums]");
+        }
+
         if (options?.include_groups != null) {
           guardArrays(options.include_groups, "[ArtistService/GetAlbums]");
+
           if (
             options.include_groups.some(
-              (group) =>
-                group !== "album" &&
-                group !== "single" &&
-                group !== "appears_on" &&
-                group !== "compilation",
+              (group) => group !== "album" && group !== "single" && group !== "appears_on" && group !== "compilation"
             )
           ) {
             throw new IllegalArgumentException(
-              '[ArtistService/GetAlbums] Include groups can only contain "album", "single", "appears_on" or "compilation"',
+              '[ArtistService/GetAlbums] Include groups can only contain "album", "single", "appears_on" or "compilation"'
             );
           }
         }
@@ -94,21 +101,24 @@ export const ArtistServiceLive = Layer.effect(
         return makeRequest({
           route: `artists/${id.trim()}/albums`,
           schema: GetArtistAlbumResponseSchema,
-          options,
+          options
         });
       },
       getTopTracks: (request: GetArtistTopTracksRequest, options?: MarketOnlyOptions) => {
         const { id } = request;
 
         guardId(id, "[ArtistService/GetTopTracks] Artist id");
-        if (options?.market != null) guardMarket(options.market, "[ArtistService/GetTopTracks]");
+
+        if (options?.market != null) {
+          guardMarket(options.market, "[ArtistService/GetTopTracks]");
+        }
 
         return makeRequest({
           route: `artists/${id.trim()}/top-tracks`,
           schema: GetArtistTopTracksResponseSchema,
-          options,
+          options
         });
-      },
-    }),
-  ),
+      }
+    })
+  )
 );

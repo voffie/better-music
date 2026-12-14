@@ -1,50 +1,46 @@
-import type { AuthService } from "@auth/index";
-import type { ApiError } from "@errors";
-import {
-  guardId,
-  guardIds,
-  guardLimit,
-  guardMarket,
-  guardOffset,
-  guardTimestampedIds,
-} from "@guards";
-import type { MarketOnlyOptions, PaginatedMarketOptions } from "@schemas/options";
+import { Context, Effect, Layer, Schema } from "effect";
+import { IllegalArgumentException } from "effect/Cause";
+
+import type { AuthService } from "../auth/index.ts";
+import type { ApiError } from "../errors/index.ts";
+import { guardId, guardIds, guardLimit, guardMarket, guardOffset, guardTimestampedIds } from "../guards/index.ts";
+import { makeRequest } from "../transporter.ts";
+import type { MarketOnlyOptions, PaginatedMarketOptions } from "../types/options.ts";
+import type {
+  CheckSavedTrackRequest,
+  GetSavedTrackResponse,
+  GetSeveralTrackRequest,
+  GetSeveralTrackResponse,
+  GetTrackRequest,
+  GetTrackResponse,
+  RemoveTrackRequest,
+  SaveTrackRequest
+} from "../types/services/track.ts";
 import {
   GetSavedTrackResponseSchema,
   GetSeveralTrackResponseSchema,
-  GetTrackResponseSchema,
-  type CheckSavedTrackRequest,
-  type GetSavedTrackResponse,
-  type GetSeveralTrackRequest,
-  type GetSeveralTrackResponse,
-  type GetTrackRequest,
-  type GetTrackResponse,
-  type RemoveTrackRequest,
-  type SaveTrackRequest,
-} from "@schemas/services/track";
-import { makeRequest } from "@transporter";
-import { Context, Effect, Layer, Schema } from "effect";
-import { IllegalArgumentException } from "effect/Cause";
+  GetTrackResponseSchema
+} from "../types/services/track.ts";
 
 export class TrackService extends Context.Tag("TrackService")<
   TrackService,
   {
     readonly get: (
       request: GetTrackRequest,
-      options?: MarketOnlyOptions,
+      options?: MarketOnlyOptions
     ) => Effect.Effect<GetTrackResponse, ApiError, AuthService>;
     readonly getMany: (
       request: GetSeveralTrackRequest,
-      options?: MarketOnlyOptions,
+      options?: MarketOnlyOptions
     ) => Effect.Effect<GetSeveralTrackResponse, ApiError, AuthService>;
     readonly getSaved: (
-      options?: PaginatedMarketOptions,
+      options?: PaginatedMarketOptions
     ) => Effect.Effect<GetSavedTrackResponse, ApiError, AuthService>;
     readonly save: (request: SaveTrackRequest) => Effect.Effect<void, ApiError, AuthService>;
     readonly remove: (request: RemoveTrackRequest) => Effect.Effect<void, ApiError, AuthService>;
     readonly checkSaved: (
-      request: CheckSavedTrackRequest,
-    ) => Effect.Effect<readonly boolean[], ApiError, AuthService>;
+      request: CheckSavedTrackRequest
+    ) => Effect.Effect<ReadonlyArray<boolean>, ApiError, AuthService>;
   }
 >() {}
 
@@ -56,48 +52,62 @@ export const TrackServiceLive = Layer.effect(
         const { id } = request;
 
         guardId(id, "[TrackService/Get] Track id");
-        if (options?.market != null) guardMarket(options.market, "[TrackService/Get]");
+
+        if (options?.market != null) {
+          guardMarket(options.market, "[TrackService/Get]");
+        }
 
         return makeRequest({
           route: `tracks/${id.trim()}`,
           schema: GetTrackResponseSchema,
-          options,
+          options
         });
       },
       getMany: (request: GetSeveralTrackRequest, options?: MarketOnlyOptions) => {
         const { ids } = request;
 
         guardIds(ids, "[TrackService/GetMany] Track ids", 50);
-        if (options?.market != null) guardMarket(options.market, "[TrackService/GetMany]");
+
+        if (options?.market != null) {
+          guardMarket(options.market, "[TrackService/GetMany]");
+        }
 
         const encodedIds = ids.map((id) => id.trim()).join(encodeURIComponent(","));
 
         return makeRequest({
           route: `tracks?ids=${encodedIds}`,
           schema: GetSeveralTrackResponseSchema,
-          options,
+          options
         });
       },
       getSaved: (options?: PaginatedMarketOptions) => {
-        if (options?.market != null) guardMarket(options.market, "[TrackService/GetSaved]");
-        if (options?.limit != null) guardLimit(options.limit, 50, "[TrackService/GetSaved]");
-        if (options?.offset != null) guardOffset(options.offset, "[TrackService/GetSaved]");
+        if (options?.market != null) {
+          guardMarket(options.market, "[TrackService/GetSaved]");
+        }
+
+        if (options?.limit != null) {
+          guardLimit(options.limit, 50, "[TrackService/GetSaved]");
+        }
+
+        if (options?.offset != null) {
+          guardOffset(options.offset, "[TrackService/GetSaved]");
+        }
 
         return makeRequest({
           route: "me/tracks",
           schema: GetSavedTrackResponseSchema,
-          options,
+          options
         });
       },
       save: (request: SaveTrackRequest) => {
         const { ids, timestamped_ids } = request;
 
-        let body: string[] | { id: string; added_at: string }[] = [];
+        let body: Array<string> | Array<{ id: string; added_at: string }>;
 
-        if (ids != null && timestamped_ids != null)
-          throw new IllegalArgumentException(
-            "[TrackService/Save] Only one of ids and timestamped_ids can be provided",
-          );
+        if (ids != null && timestamped_ids != null) {
+          throw new IllegalArgumentException("[TrackService/Save] Only one of ids and timestamped_ids can be provided");
+        }
+
         if (ids != null) {
           guardIds(ids, "[TrackService/Save] Track ids", 50);
           body = ids.map((id) => id.trim());
@@ -105,12 +115,10 @@ export const TrackServiceLive = Layer.effect(
           guardTimestampedIds(timestamped_ids, "[TrackService/Save] Timestamped ids", 50);
           body = timestamped_ids.map((id) => ({
             id: id.id.trim(),
-            added_at: id.added_at.trim(),
+            added_at: id.added_at.trim()
           }));
         } else {
-          throw new IllegalArgumentException(
-            "[TrackService/Save] One of ids and timestamped_ids must be provided",
-          );
+          throw new IllegalArgumentException("[TrackService/Save] One of ids and timestamped_ids must be provided");
         }
 
         return makeRequest({
@@ -121,8 +129,8 @@ export const TrackServiceLive = Layer.effect(
             ids != null
               ? { ids: body }
               : {
-                  timestamped_ids: body,
-                },
+                  timestamped_ids: body
+                }
         });
       },
       remove: (request: RemoveTrackRequest) => {
@@ -135,7 +143,7 @@ export const TrackServiceLive = Layer.effect(
         return makeRequest({
           method: "DELETE",
           route: `me/tracks?ids=${encodedIds}`,
-          schema: Schema.Void,
+          schema: Schema.Void
         });
       },
       checkSaved: (request: CheckSavedTrackRequest) => {
@@ -147,9 +155,9 @@ export const TrackServiceLive = Layer.effect(
 
         return makeRequest({
           route: `me/tracks/contains?ids=${encodedIds}`,
-          schema: Schema.Array(Schema.Boolean),
+          schema: Schema.Array(Schema.Boolean)
         });
-      },
-    }),
-  ),
+      }
+    })
+  )
 );

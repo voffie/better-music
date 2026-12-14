@@ -1,55 +1,50 @@
-import type { AuthService } from "@auth/index";
-import type { ApiError } from "@errors";
-import { guardId, guardIds, guardLimit, guardMarket, guardOffset } from "@guards";
+import { Context, Effect, Layer, Schema } from "effect";
+
+import type { AuthService } from "../auth/index.ts";
+import type { ApiError } from "../errors/index.ts";
+import { guardId, guardIds, guardLimit, guardMarket, guardOffset } from "../guards/index.ts";
+import { makeRequest } from "../transporter.ts";
+import type { MarketOnlyOptions, PaginatedMarketOptions, PaginationOptions } from "../types/options.ts";
 import type {
-  MarketOnlyOptions,
-  PaginatedMarketOptions,
-  PaginationOptions,
-} from "@schemas/options";
+  CheckSavedAudiobookRequest,
+  GetAudiobookChapterRequest,
+  GetAudiobookChapterResponse,
+  GetAudiobookRequest,
+  GetAudiobookResponse,
+  GetSavedAudiobookResponse,
+  GetSeveralAudiobookRequest,
+  GetSeveralAudiobookResponse,
+  RemoveAudiobookRequest,
+  SaveAudiobookRequest
+} from "../types/services/audiobook.ts";
 import {
   GetAudiobookChapterResponseSchema,
   GetAudiobookResponseSchema,
   GetSavedAudiobookResponseSchema,
-  GetSeveralAudiobookResponseSchema,
-  type CheckSavedAudiobookRequest,
-  type GetAudiobookChapterRequest,
-  type GetAudiobookChapterResponse,
-  type GetAudiobookRequest,
-  type GetAudiobookResponse,
-  type GetSavedAudiobookResponse,
-  type GetSeveralAudiobookRequest,
-  type GetSeveralAudiobookResponse,
-  type RemoveAudiobookRequest,
-  type SaveAudiobookRequest,
-} from "@schemas/services/audiobook";
-import { makeRequest } from "@transporter";
-import { Context, Effect, Layer, Schema } from "effect";
+  GetSeveralAudiobookResponseSchema
+} from "../types/services/audiobook.ts";
 
 export class AudiobookService extends Context.Tag("AudiobookService")<
   AudiobookService,
   {
     readonly get: (
       request: GetAudiobookRequest,
-      options?: MarketOnlyOptions,
+      options?: MarketOnlyOptions
     ) => Effect.Effect<GetAudiobookResponse, ApiError, AuthService>;
     readonly getMany: (
       request: GetSeveralAudiobookRequest,
-      options?: MarketOnlyOptions,
+      options?: MarketOnlyOptions
     ) => Effect.Effect<GetSeveralAudiobookResponse, ApiError, AuthService>;
     readonly getChapters: (
       request: GetAudiobookChapterRequest,
-      options?: PaginatedMarketOptions,
+      options?: PaginatedMarketOptions
     ) => Effect.Effect<GetAudiobookChapterResponse, ApiError, AuthService>;
-    readonly getSaved: (
-      options?: PaginationOptions,
-    ) => Effect.Effect<GetSavedAudiobookResponse, ApiError, AuthService>;
+    readonly getSaved: (options?: PaginationOptions) => Effect.Effect<GetSavedAudiobookResponse, ApiError, AuthService>;
     readonly save: (request: SaveAudiobookRequest) => Effect.Effect<void, ApiError, AuthService>;
-    readonly remove: (
-      request: RemoveAudiobookRequest,
-    ) => Effect.Effect<void, ApiError, AuthService>;
+    readonly remove: (request: RemoveAudiobookRequest) => Effect.Effect<void, ApiError, AuthService>;
     readonly checkSaved: (
-      request: CheckSavedAudiobookRequest,
-    ) => Effect.Effect<readonly boolean[], ApiError, AuthService>;
+      request: CheckSavedAudiobookRequest
+    ) => Effect.Effect<ReadonlyArray<boolean>, ApiError, AuthService>;
   }
 >() {}
 
@@ -61,26 +56,32 @@ export const AudiobookServiceLive = Layer.effect(
         const { id } = request;
 
         guardId(id, "[AudiobookService/Get] Audiobook id");
-        if (options?.market != null) guardMarket(options.market, "[AudiobookService/Get]");
+
+        if (options?.market != null) {
+          guardMarket(options.market, "[AudiobookService/Get]");
+        }
 
         return makeRequest({
           route: `audiobooks/${id.trim()}`,
           schema: GetAudiobookResponseSchema,
-          options,
+          options
         });
       },
       getMany: (request: GetSeveralAudiobookRequest, options?: MarketOnlyOptions) => {
         const { ids } = request;
 
         guardIds(ids, "[AudiobookService/GetMany] Audiobook ids", 50);
-        if (options?.market != null) guardMarket(options.market, "[AudiobookService/GetMany]");
+
+        if (options?.market != null) {
+          guardMarket(options.market, "[AudiobookService/GetMany]");
+        }
 
         const encodedIds = ids.map((id) => id.trim()).join(encodeURIComponent(","));
 
         return makeRequest({
           route: `audiobooks?ids=${encodedIds}`,
           schema: GetSeveralAudiobookResponseSchema,
-          options,
+          options
         });
       },
       getChapters: (request: GetAudiobookChapterRequest, options?: PaginatedMarketOptions) => {
@@ -88,24 +89,37 @@ export const AudiobookServiceLive = Layer.effect(
 
         guardId(id, "[AudiobookService/GetChapters] Audiobook id");
 
-        if (options?.market != null) guardMarket(options.market, "[AudiobookService/GetChapters]");
-        if (options?.limit != null) guardLimit(options.limit, 50, "[AudiobookService/GetChapters]");
-        if (options?.offset != null) guardOffset(options.offset, "[AudiobookService/GetChapters]");
+        if (options?.market != null) {
+          guardMarket(options.market, "[AudiobookService/GetChapters]");
+        }
+
+        if (options?.limit != null) {
+          guardLimit(options.limit, 50, "[AudiobookService/GetChapters]");
+        }
+
+        if (options?.offset != null) {
+          guardOffset(options.offset, "[AudiobookService/GetChapters]");
+        }
 
         return makeRequest({
           route: `audiobooks/${id.trim()}/chapters`,
           schema: GetAudiobookChapterResponseSchema,
-          options,
+          options
         });
       },
       getSaved: (options?: PaginationOptions) => {
-        if (options?.limit != null) guardLimit(options.limit, 50, "[AudiobookService/GetSaved]");
-        if (options?.offset != null) guardOffset(options.offset, "[AudiobookService/GetSaved]");
+        if (options?.limit != null) {
+          guardLimit(options.limit, 50, "[AudiobookService/GetSaved]");
+        }
+
+        if (options?.offset != null) {
+          guardOffset(options.offset, "[AudiobookService/GetSaved]");
+        }
 
         return makeRequest({
           route: "me/audiobooks",
           schema: GetSavedAudiobookResponseSchema,
-          options,
+          options
         });
       },
       save: (request: SaveAudiobookRequest) => {
@@ -118,7 +132,7 @@ export const AudiobookServiceLive = Layer.effect(
         return makeRequest({
           method: "PUT",
           route: `me/audiobooks?ids=${encodedIds}`,
-          schema: Schema.Void,
+          schema: Schema.Void
         });
       },
       remove: (request: RemoveAudiobookRequest) => {
@@ -131,7 +145,7 @@ export const AudiobookServiceLive = Layer.effect(
         return makeRequest({
           method: "DELETE",
           route: `me/audiobooks?ids=${encodedIds}`,
-          schema: Schema.Void,
+          schema: Schema.Void
         });
       },
       checkSaved: (request: CheckSavedAudiobookRequest) => {
@@ -143,9 +157,9 @@ export const AudiobookServiceLive = Layer.effect(
 
         return makeRequest({
           route: `me/audiobooks/contains?ids=${encodedIds}`,
-          schema: Schema.Array(Schema.Boolean),
+          schema: Schema.Array(Schema.Boolean)
         });
-      },
-    }),
-  ),
+      }
+    })
+  )
 );

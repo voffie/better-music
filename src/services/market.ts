@@ -1,12 +1,13 @@
-import type { AuthService } from "@auth/index";
-import type { ApiError } from "@errors";
-import { makeRequest } from "@transporter";
 import { Context, Effect, Layer, Schema } from "effect";
+
+import type { AuthService } from "../auth/index.ts";
+import type { ApiError } from "../errors/index.ts";
+import { makeRequest } from "../transporter.ts";
 
 export class MarketService extends Context.Tag("MarketService")<
   MarketService,
   {
-    readonly getAll: () => Effect.Effect<readonly string[], ApiError, AuthService>;
+    readonly getAll: () => Effect.Effect<ReadonlyArray<string>, ApiError, AuthService>;
   }
 >() {}
 
@@ -17,9 +18,9 @@ export const MarketServiceLive = Layer.effect(
       getAll: () => {
         return makeRequest({
           route: "markets",
-          schema: Schema.Array(Schema.String),
+          schema: Schema.Array(Schema.String)
         });
-      },
-    }),
-  ),
+      }
+    })
+  )
 );

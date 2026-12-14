@@ -1,21 +1,16 @@
-import {
-  AuthService,
-  layerFromStorage,
-  PKCEService,
-  PKCETokenExtensionSchema,
-  TOKEN_KEY,
-  type StorageAdapter,
-} from "@auth/index";
 import { KeyValueStore } from "@effect/platform/KeyValueStore";
+import { Config, ConfigProvider, Effect, Layer, Option, Redacted, Schema } from "effect";
+
 import {
   InvalidStateError,
   JsonParseError,
   NetworkError,
   SchemaDecodeError,
   TokenNotFoundError,
-  UnknownApiError,
-} from "@errors";
-import { Config, ConfigProvider, Effect, Layer, Option, Redacted, Schema } from "effect";
+  UnknownApiError
+} from "../errors/index.ts";
+import type { StorageAdapter } from "./index.ts";
+import { AuthService, layerFromStorage, PKCEService, PKCETokenExtensionSchema, TOKEN_KEY } from "./index.ts";
 
 const VERIFIER_KEY = "@better-music/verifier";
 
@@ -24,12 +19,12 @@ const StoredTokenSchema = Schema.Struct({
   token_type: Schema.String,
   expires_at: Schema.Number,
   scope: Schema.String,
-  refresh_token: Schema.String,
+  refresh_token: Schema.String
 });
 
 const VerifierSchema = Schema.Struct({
   code_verifier: Schema.String,
-  state: Schema.String,
+  state: Schema.String
 });
 
 function generatePKCE() {
@@ -42,9 +37,7 @@ function generatePKCE() {
       .replace(/\+/g, "-")
       .replace(/\//g, "_");
 
-    const hashed = yield* Effect.promise(() =>
-      crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier)),
-    );
+    const hashed = yield* Effect.promise(() => crypto.subtle.digest("SHA-256", new TextEncoder().encode(codeVerifier)));
 
     const codeChallenge = Buffer.from(new Uint8Array(hashed))
       .toString("base64")
@@ -63,27 +56,27 @@ function refreshToken({ clientId, refreshToken }: { clientId: string; refreshTok
         fetch("https://accounts.spotify.com/api/token", {
           method: "POST",
           headers: {
-            "Content-Type": "application/x-www-form-urlencoded",
+            "Content-Type": "application/x-www-form-urlencoded"
           },
           body: new URLSearchParams({
             grant_type: "refresh_token",
             refresh_token: refreshToken,
-            client_id: clientId,
-          }),
+            client_id: clientId
+          })
         }),
       catch: (cause) =>
         new NetworkError({
           message: "Failed sending refresh token request",
           url: "https://accounts.spotify.com/api/token",
-          cause,
-        }),
+          cause
+        })
     });
 
     if (!response.ok) {
       return yield* Effect.fail(
         new UnknownApiError({
-          cause: `Token refresh failed with status ${response.status}`,
-        }),
+          cause: `Token refresh failed with status ${response.status}`
+        })
       );
     }
 
@@ -92,8 +85,8 @@ function refreshToken({ clientId, refreshToken }: { clientId: string; refreshTok
       catch: (cause) =>
         new JsonParseError({
           message: "Failed to transform refresh token response",
-          cause,
-        }),
+          cause
+        })
     });
 
     return yield* Schema.decodeUnknown(PKCETokenExtensionSchema)(json).pipe(
@@ -101,14 +94,14 @@ function refreshToken({ clientId, refreshToken }: { clientId: string; refreshTok
         (cause) =>
           new SchemaDecodeError({
             message: "Failed to decode Spotify PKCE token response during refresh",
-            cause,
-          }),
-      ),
+            cause
+          })
+      )
     );
   });
 }
 
-export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
+export function makePKCEAuth(adapter: StorageAdapter, scopes: Array<string>) {
   const authLayer = Layer.effect(
     AuthService,
     Effect.gen(function* () {
@@ -119,24 +112,21 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
       return AuthService.of({
         getToken: Effect.gen(function* () {
           const maybeToken = Option.getOrNull(
-            yield* tokenKv
-              .get(TOKEN_KEY)
-              .pipe(Effect.mapError((cause) => new UnknownApiError({ cause }))),
+            yield* tokenKv.get(TOKEN_KEY).pipe(Effect.mapError((cause) => new UnknownApiError({ cause })))
           );
 
           if (!maybeToken) {
             return yield* Effect.fail(
               new TokenNotFoundError({
-                message:
-                  "No token found. Call getAuthorizationUrl() and exchangeCodeForTokens(code) first.",
-              }),
+                message: "No token found. Call getAuthorizationUrl() and exchangeCodeForTokens(code) first."
+              })
             );
           }
 
           if (maybeToken.expires_at < Date.now()) {
             const token = yield* refreshToken({
               clientId,
-              refreshToken: maybeToken.refresh_token,
+              refreshToken: maybeToken.refresh_token
             });
 
             yield* tokenKv
@@ -145,7 +135,7 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
                 token_type: token.token_type,
                 expires_at: Date.now() + token.expires_in * 1000,
                 scope: token.scope,
-                refresh_token: token.refresh_token ?? maybeToken.refresh_token,
+                refresh_token: token.refresh_token ?? maybeToken.refresh_token
               })
               .pipe(Effect.mapError((cause) => new UnknownApiError({ cause })));
 
@@ -153,9 +143,9 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
           }
 
           return maybeToken.access_token;
-        }),
+        })
       });
-    }),
+    })
   );
 
   const pkceLayer = Layer.effect(
@@ -179,7 +169,7 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
         yield* verifierKv
           .set(VERIFIER_KEY, {
             code_verifier: codeVerifier,
-            state,
+            state
           })
           .pipe(Effect.mapError((cause) => new UnknownApiError({ cause })));
 
@@ -192,7 +182,7 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
           state,
           code_challenge_method: "S256",
           code_challenge: codeChallenge,
-          redirect_uri: redirectUri,
+          redirect_uri: redirectUri
         }).toString();
 
         return authUrl.toString();
@@ -201,24 +191,22 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
       const exchangeCodeForTokens = (params: { code: string; state: string }) =>
         Effect.gen(function* () {
           const stored = Option.getOrNull(
-            yield* verifierKv
-              .get(VERIFIER_KEY)
-              .pipe(Effect.mapError((cause) => new UnknownApiError({ cause }))),
+            yield* verifierKv.get(VERIFIER_KEY).pipe(Effect.mapError((cause) => new UnknownApiError({ cause })))
           );
 
           if (!stored) {
             return yield* Effect.fail(
               new TokenNotFoundError({
-                message: "Missing PKCE verifier. Call getAuthorizationUrl() first.",
-              }),
+                message: "Missing PKCE verifier. Call getAuthorizationUrl() first."
+              })
             );
           }
 
           if (params.state !== stored.state) {
             return yield* Effect.fail(
               new InvalidStateError({
-                message: "Invalid state. Possible CSRF attack.",
-              }),
+                message: "Invalid state. Possible CSRF attack."
+              })
             );
           }
 
@@ -227,22 +215,22 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
               fetch("https://accounts.spotify.com/api/token", {
                 method: "POST",
                 headers: {
-                  "Content-Type": "application/x-www-form-urlencoded",
+                  "Content-Type": "application/x-www-form-urlencoded"
                 },
                 body: new URLSearchParams({
                   client_id: clientId,
                   grant_type: "authorization_code",
                   code: params.code,
                   redirect_uri: redirectUri,
-                  code_verifier: stored.code_verifier,
-                }),
+                  code_verifier: stored.code_verifier
+                })
               }),
             catch: (cause) =>
               new NetworkError({
                 message: "Failed sending PKCE token request",
                 url: "https://accounts.spotify.com/api/token",
-                cause,
-              }),
+                cause
+              })
           });
 
           if (!response.ok) {
@@ -251,14 +239,16 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
               catch: (cause) =>
                 new JsonParseError({
                   message: "Failed to read error body",
-                  cause,
-                }),
+                  cause
+                })
             });
+
             console.error("Token exchange error body:", body);
+
             return yield* Effect.fail(
               new UnknownApiError({
-                cause: `Token fetch failed with status ${response.status}`,
-              }),
+                cause: `Token fetch failed with status ${response.status}`
+              })
             );
           }
 
@@ -267,8 +257,8 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
             catch: (cause) =>
               new JsonParseError({
                 message: "Failed to transform PKCE token response",
-                cause,
-              }),
+                cause
+              })
           });
 
           const token = yield* Schema.decodeUnknown(PKCETokenExtensionSchema)(json).pipe(
@@ -276,16 +266,16 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
               (cause) =>
                 new SchemaDecodeError({
                   message: "Failed to decode Spotify PKCE token response",
-                  cause,
-                }),
-            ),
+                  cause
+                })
+            )
           );
 
           if (!token.refresh_token) {
             return yield* Effect.fail(
               new TokenNotFoundError({
-                message: "No refresh_token in Spotify response",
-              }),
+                message: "No refresh_token in Spotify response"
+              })
             );
           }
 
@@ -295,7 +285,7 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
               token_type: token.token_type,
               expires_at: Date.now() + token.expires_in * 1000,
               scope: token.scope,
-              refresh_token: token.refresh_token,
+              refresh_token: token.refresh_token
             })
             .pipe(Effect.mapError((cause) => new UnknownApiError({ cause })));
 
@@ -304,13 +294,13 @@ export function makePKCEAuth(adapter: StorageAdapter, scopes: string[]) {
 
       return PKCEService.of({
         getAuthorizationUrl,
-        exchangeCodeForTokens,
+        exchangeCodeForTokens
       });
-    }),
+    })
   );
 
   return Layer.merge(authLayer, pkceLayer).pipe(
     Layer.provide(layerFromStorage(adapter)),
-    Layer.provide(Layer.setConfigProvider(ConfigProvider.fromEnv())),
+    Layer.provide(Layer.setConfigProvider(ConfigProvider.fromEnv()))
   );
 }

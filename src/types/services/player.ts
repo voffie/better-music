@@ -1,7 +1,8 @@
-import { EpisodeSchema } from "@schemas/services/episode";
-import { TrackSchema } from "@schemas/services/track";
-import { externalUrlsSchema, PagedSetSchema } from "@schemas/shared";
 import { Schema } from "effect";
+
+import { externalUrlsSchema, PagedSetSchema } from "../shared.ts";
+import { EpisodeSchema } from "./episode.ts";
+import { TrackSchema } from "./track.ts";
 
 export const DeviceSchema = Schema.Struct({
   id: Schema.NullOr(Schema.String),
@@ -11,14 +12,14 @@ export const DeviceSchema = Schema.Struct({
   name: Schema.optional(Schema.String),
   type: Schema.optional(Schema.String),
   volume_percent: Schema.NullOr(Schema.Number),
-  supports_volume: Schema.optional(Schema.Boolean),
+  supports_volume: Schema.optional(Schema.Boolean)
 });
 
 export const ContextSchema = Schema.Struct({
   type: Schema.optional(Schema.String),
   href: Schema.optional(Schema.String),
   external_urls: Schema.optional(externalUrlsSchema),
-  uri: Schema.optional(Schema.String),
+  uri: Schema.optional(Schema.String)
 });
 
 export const ActionSchema = Schema.Struct({
@@ -31,7 +32,7 @@ export const ActionSchema = Schema.Struct({
   toggling_repeat_context: Schema.optional(Schema.Boolean),
   toggling_shuffle: Schema.optional(Schema.Boolean),
   toggling_repeat_track: Schema.optional(Schema.Boolean),
-  transferring_playback: Schema.optional(Schema.Boolean),
+  transferring_playback: Schema.optional(Schema.Boolean)
 });
 
 export const PlaybackSchema = Schema.Struct({
@@ -44,16 +45,17 @@ export const PlaybackSchema = Schema.Struct({
   is_playing: Schema.optional(Schema.Boolean),
   item: Schema.Union(TrackSchema, EpisodeSchema, Schema.Null),
   currently_playing_type: Schema.optional(Schema.String),
-  actions: ActionSchema,
+  actions: ActionSchema
 });
 
 export const PlayHistorySchema = Schema.Struct({
   track: TrackSchema,
   played_at: Schema.optional(Schema.String),
-  context: ContextSchema,
+  context: ContextSchema
 });
 
 export const GetPlaybackStateResponseSchema = PlaybackSchema;
+
 export type GetPlaybackStateResponse = Schema.Schema.Type<typeof GetPlaybackStateResponseSchema>;
 
 export type TransferPlaybackRequest = {
@@ -67,16 +69,14 @@ export type TransferPlaybackRequest = {
 };
 
 export const GetAvailableDevicesResponseSchema = Schema.Struct({
-  devices: Schema.Array(DeviceSchema),
+  devices: Schema.Array(DeviceSchema)
 });
-export type GetAvailableDevicesResponse = Schema.Schema.Type<
-  typeof GetAvailableDevicesResponseSchema
->;
+
+export type GetAvailableDevicesResponse = Schema.Schema.Type<typeof GetAvailableDevicesResponseSchema>;
 
 export const GetCurrentlyPlayingResponseSchema = PlaybackSchema;
-export type GetCurrentlyPlayingResponse = Schema.Schema.Type<
-  typeof GetCurrentlyPlayingResponseSchema
->;
+
+export type GetCurrentlyPlayingResponse = Schema.Schema.Type<typeof GetCurrentlyPlayingResponseSchema>;
 
 export type StartOrResumePlaybackRequest = {
   /**
@@ -87,7 +87,7 @@ export type StartOrResumePlaybackRequest = {
   /** Spotify URI of the context to play. Valid contexts are albums, artists & playlists. */
   contextUri?: string;
   /** Spotify track URIs to play. */
-  uris?: string[];
+  uris?: Array<string>;
   /**
    * Indicates from where in the context playback should start. Only available when contextUri
    * corresponds to an album or playlist object "position" is zero based and can't be negative
@@ -181,12 +181,14 @@ export type TogglePlaybackShuffleRequest = {
 };
 
 export const GetRecentlyPlayedResponseSchema = PagedSetSchema(PlayHistorySchema);
+
 export type GetRecentlyPlayedResponse = Schema.Schema.Type<typeof GetRecentlyPlayedResponseSchema>;
 
 export const GetQueueResponseSchema = Schema.Struct({
   currently_playing: Schema.Union(TrackSchema, EpisodeSchema, Schema.Null),
-  queue: Schema.Array(Schema.Union(TrackSchema, EpisodeSchema)),
+  queue: Schema.Array(Schema.Union(TrackSchema, EpisodeSchema))
 });
+
 export type GetQueueResponse = Schema.Schema.Type<typeof GetQueueResponseSchema>;
 
 export type AddToPlaybackQueueRequest = {

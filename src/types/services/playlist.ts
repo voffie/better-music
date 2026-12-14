@@ -1,14 +1,15 @@
-import { EpisodeSchema } from "@schemas/services/episode";
-import { TrackSchema } from "@schemas/services/track";
-import { DisplayReferenceUserSchema, ReferenceUserSchema } from "@schemas/services/user";
-import { externalUrlsSchema, imageSchema, PageSchema } from "@schemas/shared";
 import { Schema } from "effect";
+
+import { externalUrlsSchema, imageSchema, PageSchema } from "../shared.ts";
+import { EpisodeSchema } from "./episode.ts";
+import { TrackSchema } from "./track.ts";
+import { DisplayReferenceUserSchema, ReferenceUserSchema } from "./user.ts";
 
 export const PlaylistTrackSchema = Schema.Struct({
   added_at: Schema.optional(Schema.String),
   added_by: Schema.optional(Schema.NullOr(ReferenceUserSchema)),
   is_local: Schema.optional(Schema.Boolean),
-  item: Schema.optional(Schema.Union(TrackSchema, EpisodeSchema)),
+  item: Schema.optional(Schema.Union(TrackSchema, EpisodeSchema))
 });
 
 export const PlaylistSchema = Schema.Struct({
@@ -24,22 +25,23 @@ export const PlaylistSchema = Schema.Struct({
   snapshot_id: Schema.optional(Schema.String),
   items: Schema.optional(PageSchema(PlaylistTrackSchema)),
   type: Schema.optional(Schema.Literal("playlist")),
-  uri: Schema.optional(Schema.String),
+  uri: Schema.optional(Schema.String)
 });
 
 const OmittedPlaylistSchema = PlaylistSchema.omit("items");
+
 export const PlaylistItemsSchema = Schema.Struct({
   ...OmittedPlaylistSchema.fields,
   items: Schema.optional(
     Schema.Struct({
       href: Schema.optional(Schema.String),
-      total: Schema.optional(Schema.Number),
-    }),
-  ),
+      total: Schema.optional(Schema.Number)
+    })
+  )
 });
 
 export const snapshotSchema = Schema.Struct({
-  snapshot_id: Schema.optional(Schema.String),
+  snapshot_id: Schema.optional(Schema.String)
 });
 
 export type GetPlaylistRequest = {
@@ -52,6 +54,7 @@ export type GetPlaylistRequest = {
 };
 
 export const GetPlaylistResponseSchema = PlaylistSchema;
+
 export type GetPlaylistResponse = Schema.Schema.Type<typeof GetPlaylistResponseSchema>;
 
 export type ChangeDetailsRequest = {
@@ -89,6 +92,7 @@ export type GetPlaylistItemRequest = {
 };
 
 export const GetPlaylistItemResponseSchema = PageSchema(PlaylistTrackSchema);
+
 export type GetPlaylistItemResponse = Schema.Schema.Type<typeof GetPlaylistItemResponseSchema>;
 
 export type UpdatePlaylistItemRequest = {
@@ -104,7 +108,7 @@ export type UpdatePlaylistItemRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify URIs}
    */
-  uris?: string[];
+  uris?: Array<string>;
   /** The position of the first item to be reordered. */
   rangeStart?: number;
   /**
@@ -132,9 +136,8 @@ export type UpdatePlaylistItemRequest = {
 };
 
 export const UpdatePlaylistItemResponseSchema = snapshotSchema;
-export type UpdatePlaylistItemResponse = Schema.Schema.Type<
-  typeof UpdatePlaylistItemResponseSchema
->;
+
+export type UpdatePlaylistItemResponse = Schema.Schema.Type<typeof UpdatePlaylistItemResponseSchema>;
 
 export type AddPlaylistItemRequest = {
   /**
@@ -160,10 +163,11 @@ export type AddPlaylistItemRequest = {
    *   A maximum of 100 items can be added in one request
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify URIs}
    */
-  uris?: string[];
+  uris?: Array<string>;
 };
 
 export const AddPlaylistItemResponseSchema = snapshotSchema;
+
 export type AddPlaylistItemResponse = Schema.Schema.Type<typeof AddPlaylistItemResponseSchema>;
 
 export type RemovePlaylistItemRequest = {
@@ -181,7 +185,7 @@ export type RemovePlaylistItemRequest = {
    *   "spotify:track:1301WleyT98MSxVHPZCA6M"}]` A maximum of 100 objects can be sent at once
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify URIs}
    */
-  tracks: { uri: string }[];
+  tracks: Array<{ uri: string }>;
   /**
    * The playlist's snapshot ID against which you want to make the changes.
    *
@@ -193,12 +197,12 @@ export type RemovePlaylistItemRequest = {
 };
 
 export const RemovePlaylistItemResponseSchema = snapshotSchema;
+
 export type RemovePlaylistItemResponse = Schema.Schema.Type<typeof AddPlaylistItemResponseSchema>;
 
 export const GetCurrentUserPlaylistResponseSchema = PlaylistItemsSchema;
-export type GetCurrentUserPlaylistResponse = Schema.Schema.Type<
-  typeof GetCurrentUserPlaylistResponseSchema
->;
+
+export type GetCurrentUserPlaylistResponse = Schema.Schema.Type<typeof GetCurrentUserPlaylistResponseSchema>;
 
 export type GetUserPlaylistRequest = {
   /**
@@ -210,6 +214,7 @@ export type GetUserPlaylistRequest = {
 };
 
 export const GetUserPlaylistResponseSchema = PageSchema(PlaylistItemsSchema);
+
 export type GetUserPlaylistResponse = Schema.Schema.Type<typeof GetUserPlaylistResponseSchema>;
 
 export type CreatePlaylistRequest = {
@@ -248,6 +253,7 @@ export type CreatePlaylistRequest = {
 };
 
 export const CreatePlaylistResponseSchema = PlaylistSchema;
+
 export type CreatePlaylistResponse = Schema.Schema.Type<typeof CreatePlaylistResponseSchema>;
 
 export type GetPlaylistCoverImageRequest = {
@@ -260,9 +266,8 @@ export type GetPlaylistCoverImageRequest = {
 };
 
 export const GetPlaylistCoverImageResponseSchema = Schema.Array(imageSchema);
-export type GetPlaylistCoverImageResponse = Schema.Schema.Type<
-  typeof GetPlaylistCoverImageResponseSchema
->;
+
+export type GetPlaylistCoverImageResponse = Schema.Schema.Type<typeof GetPlaylistCoverImageResponseSchema>;
 
 export type AddPlaylistCoverImageRequest = {
   /**

@@ -1,42 +1,45 @@
-import type { AuthService } from "@auth/index";
-import type { ApiError } from "@errors";
-import { guardId, guardIds, guardLimit, guardMarket, guardOffset } from "@guards";
-import type { MarketOnlyOptions, PaginatedMarketOptions } from "@schemas/options";
+import { Context, Effect, Layer, Schema } from "effect";
+
+import type { AuthService } from "../auth/index.ts";
+import type { ApiError } from "../errors/index.ts";
+import { guardId, guardIds, guardLimit, guardMarket, guardOffset } from "../guards/index.ts";
+import { makeRequest } from "../transporter.ts";
+import type { MarketOnlyOptions, PaginatedMarketOptions } from "../types/options.ts";
+import type {
+  GetEpisodeRequest,
+  GetEpisodeResponse,
+  GetSavedEpisodeResponse,
+  GetSeveralEpisodeRequest,
+  GetSeveralEpisodeResponse,
+  SaveEpisodeRequest,
+  RemoveEpisodeRequest,
+  CheckSavedEpisodeRequest
+} from "../types/services/episode.ts";
 import {
-  type GetEpisodeRequest,
-  type GetEpisodeResponse,
-  type GetSavedEpisodeResponse,
-  type GetSeveralEpisodeRequest,
-  type GetSeveralEpisodeResponse,
-  type SaveEpisodeRequest,
-  type RemoveEpisodeRequest,
-  type CheckSavedEpisodeRequest,
   GetSavedEpisodeResponseSchema,
   GetEpisodeResponseSchema,
-  GetSeveralEpisodeResponseSchema,
-} from "@schemas/services/episode";
-import { makeRequest } from "@transporter";
-import { Context, Effect, Layer, Schema } from "effect";
+  GetSeveralEpisodeResponseSchema
+} from "../types/services/episode.ts";
 
 export class EpisodeService extends Context.Tag("EpisodeService")<
   EpisodeService,
   {
     readonly get: (
       request: GetEpisodeRequest,
-      options?: MarketOnlyOptions,
+      options?: MarketOnlyOptions
     ) => Effect.Effect<GetEpisodeResponse, ApiError, AuthService>;
     readonly getMany: (
       request: GetSeveralEpisodeRequest,
-      options?: MarketOnlyOptions,
+      options?: MarketOnlyOptions
     ) => Effect.Effect<GetSeveralEpisodeResponse, ApiError, AuthService>;
     readonly getSaved: (
-      options?: PaginatedMarketOptions,
+      options?: PaginatedMarketOptions
     ) => Effect.Effect<GetSavedEpisodeResponse, ApiError, AuthService>;
     readonly save: (request: SaveEpisodeRequest) => Effect.Effect<void, ApiError, AuthService>;
     readonly remove: (request: RemoveEpisodeRequest) => Effect.Effect<void, ApiError, AuthService>;
     readonly checkSaved: (
-      request: CheckSavedEpisodeRequest,
-    ) => Effect.Effect<readonly boolean[], ApiError, AuthService>;
+      request: CheckSavedEpisodeRequest
+    ) => Effect.Effect<ReadonlyArray<boolean>, ApiError, AuthService>;
   }
 >() {}
 
@@ -48,37 +51,51 @@ export const EpisodeServiceLive = Layer.effect(
         const { id } = request;
 
         guardId(id, "[EpisodeService/Get] Episode id");
-        if (options?.market != null) guardMarket(options.market, "[EpisodeService/Get]");
+
+        if (options?.market != null) {
+          guardMarket(options.market, "[EpisodeService/Get]");
+        }
 
         return makeRequest({
           route: `episodes/${id.trim()}`,
           schema: GetEpisodeResponseSchema,
-          options,
+          options
         });
       },
       getMany: (request: GetSeveralEpisodeRequest, options?: MarketOnlyOptions) => {
         const { ids } = request;
 
         guardIds(ids, "[EpisodeService/GetMany] Episode ids", 50);
-        if (options?.market != null) guardMarket(options.market, "[EpisodeService/GetMany]");
+
+        if (options?.market != null) {
+          guardMarket(options.market, "[EpisodeService/GetMany]");
+        }
 
         const encodedIds = ids.map((id) => id.trim()).join(encodeURIComponent(","));
 
         return makeRequest({
           route: `episodes?ids=${encodedIds}`,
           schema: GetSeveralEpisodeResponseSchema,
-          options,
+          options
         });
       },
       getSaved: (options?: PaginatedMarketOptions) => {
-        if (options?.market != null) guardMarket(options.market, "[EpisodeService/GetSaved]");
-        if (options?.limit != null) guardLimit(options.limit, 50, "[EpisodeService/GetSaved]");
-        if (options?.offset != null) guardOffset(options.offset, "[EpisodeService/GetSaved]");
+        if (options?.market != null) {
+          guardMarket(options.market, "[EpisodeService/GetSaved]");
+        }
+
+        if (options?.limit != null) {
+          guardLimit(options.limit, 50, "[EpisodeService/GetSaved]");
+        }
+
+        if (options?.offset != null) {
+          guardOffset(options.offset, "[EpisodeService/GetSaved]");
+        }
 
         return makeRequest({
           route: "me/episodes",
           schema: GetSavedEpisodeResponseSchema,
-          options,
+          options
         });
       },
       save: (request: SaveEpisodeRequest) => {
@@ -91,7 +108,7 @@ export const EpisodeServiceLive = Layer.effect(
         return makeRequest({
           method: "PUT",
           route: `me/episodes?ids=${encodedIds}`,
-          schema: Schema.Void,
+          schema: Schema.Void
         });
       },
       remove: (request: RemoveEpisodeRequest) => {
@@ -104,7 +121,7 @@ export const EpisodeServiceLive = Layer.effect(
         return makeRequest({
           method: "DELETE",
           route: `me/episodes?ids=${encodedIds}`,
-          schema: Schema.Void,
+          schema: Schema.Void
         });
       },
       checkSaved: (request: CheckSavedEpisodeRequest) => {
@@ -116,9 +133,9 @@ export const EpisodeServiceLive = Layer.effect(
 
         return makeRequest({
           route: `me/episodes/contains?ids=${encodedIds}`,
-          schema: Schema.Array(Schema.Boolean),
+          schema: Schema.Array(Schema.Boolean)
         });
-      },
-    }),
-  ),
+      }
+    })
+  )
 );
