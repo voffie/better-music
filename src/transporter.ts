@@ -1,6 +1,8 @@
-import { AuthService } from "@auth/index";
+import { Duration, Effect, Schema, Schedule } from "effect";
+
+import { AuthService } from "./auth/index.ts";
+import type { ApiError } from "./errors/index.ts";
 import {
-  type ApiError,
   BadRequestError,
   ForbiddenError,
   JsonParseError,
@@ -9,11 +11,10 @@ import {
   RateLimitError,
   SchemaDecodeError,
   UnauthorizedError,
-  UnknownApiError,
-} from "@errors";
-import type { AllOptions } from "@schemas/options";
-import { ErrorSchema } from "@schemas/shared";
-import { Duration, Effect, Schema, Schedule } from "effect";
+  UnknownApiError
+} from "./errors/index.ts";
+import type { AllOptions } from "./types/options.ts";
+import { ErrorSchema } from "./types/shared.ts";
 
 export function makeRequest<T, I, R>({
   method = "GET",
@@ -21,7 +22,7 @@ export function makeRequest<T, I, R>({
   schema,
   options,
   customHeaders = {},
-  body,
+  body
 }: {
   method?: "GET" | "POST" | "PUT" | "PATCH" | "DELETE";
   route: string;
@@ -35,10 +36,14 @@ export function makeRequest<T, I, R>({
 
   if (options) {
     for (const [key, value] of Object.entries(options)) {
-      if (value == null) continue;
+      if (value == null) {
+        continue;
+      }
+
       const serialized = Array.isArray(value)
         ? value.map((x: string) => x.trim()).join(encodeURIComponent(","))
         : String(value);
+
       url.searchParams.append(key, serialized);
     }
   }
@@ -53,44 +58,43 @@ export function makeRequest<T, I, R>({
           method,
           headers: {
             Authorization: `Bearer ${token}`,
-            ...(body != null && !customHeaders["Content-Type"]
-              ? { "Content-Type": "application/json" }
-              : {}),
-            ...customHeaders,
+            ...(body != null && !customHeaders["Content-Type"] ? { "Content-Type": "application/json" } : {}),
+            ...customHeaders
           },
-          body: body != null ? JSON.stringify(body) : undefined,
+          body: body != null ? JSON.stringify(body) : undefined
         }),
       catch: (cause) =>
         new NetworkError({
           message: "Network request failed",
           url: url.toString(),
-          cause,
-        }),
+          cause
+        })
     });
 
     const text = yield* Effect.tryPromise({
       try: () => response.text(),
-      catch: (cause) => new JsonParseError({ message: "Failed to read response body", cause }),
+      catch: (cause) => new JsonParseError({ message: "Failed to read response body", cause })
     });
 
-    if (!text || !text.trim())
+    if (!text || !text.trim()) {
       return yield* Schema.decodeUnknown(schema)(undefined).pipe(
         Effect.mapError(
           (cause) =>
             new SchemaDecodeError({
               message: "Failed to decode Spotify no-content response",
-              cause,
-            }),
-        ),
+              cause
+            })
+        )
       );
+    }
 
     const json = yield* Effect.try({
       try: () => JSON.parse(text),
       catch: (cause) =>
         new JsonParseError({
           message: "Failed to parse response JSON",
-          cause,
-        }),
+          cause
+        })
     });
 
     if (!response.ok) {
@@ -99,12 +103,13 @@ export function makeRequest<T, I, R>({
           (cause) =>
             new SchemaDecodeError({
               message: "Failed to decode Spotify error response",
-              cause,
-            }),
-        ),
+              cause
+            })
+        )
       );
 
       const { status, message } = spotifyError.error;
+
       switch (status) {
         case 400:
           return yield* Effect.fail(new BadRequestError({ cause: message }));
@@ -121,10 +126,11 @@ export function makeRequest<T, I, R>({
           return yield* Effect.fail(
             new RateLimitError({
               cause: message,
-              retryAfter: Duration.seconds(retryHeader),
-            }),
+              retryAfter: Duration.seconds(retryHeader)
+            })
           );
         }
+
         default:
           return yield* Effect.fail(new UnknownApiError({ cause: message }));
       }
@@ -135,25 +141,26 @@ export function makeRequest<T, I, R>({
         (cause) =>
           new SchemaDecodeError({
             message: "Failed to decode Spotify response to provided schema",
-            cause,
-          }),
-      ),
+            cause
+          })
+      )
     );
   }).pipe(
     Effect.tapError((error) => {
-      if (error._tag === "RateLimitError") return Effect.sleep(error.retryAfter);
+      if (error._tag === "RateLimitError") {
+        return Effect.sleep(error.retryAfter);
+      }
+
       return Effect.void;
     }),
     Effect.retry({
       schedule: Schedule.union(
-        Schedule.recurs(3).pipe(
-          Schedule.whileInput((error: ApiError) => error._tag === "RateLimitError"),
-        ),
+        Schedule.recurs(3).pipe(Schedule.whileInput((error: ApiError) => error._tag === "RateLimitError")),
         Schedule.exponential(Duration.seconds(1), 2).pipe(
           Schedule.intersect(Schedule.recurs(3)),
-          Schedule.whileInput((error: ApiError) => error._tag === "NetworkError"),
-        ),
-      ),
-    }),
+          Schedule.whileInput((error: ApiError) => error._tag === "NetworkError")
+        )
+      )
+    })
   );
 }

@@ -3,34 +3,34 @@ import { Schema } from "effect";
 export const ErrorSchema = Schema.Struct({
   error: Schema.Struct({
     status: Schema.Number,
-    message: Schema.String,
-  }),
+    message: Schema.String
+  })
 });
 
 export const copyrightSchema = Schema.Struct({
   text: Schema.optional(Schema.String),
-  type: Schema.optional(Schema.Literal("C", "P")),
+  type: Schema.optional(Schema.Literal("C", "P"))
 });
 
 export const errorSchema = Schema.Struct({
   status: Schema.Number,
-  message: Schema.String,
+  message: Schema.String
 });
 
 export const externalIdsSchema = Schema.Struct({
   isrc: Schema.optional(Schema.String),
   ean: Schema.optional(Schema.String),
-  upc: Schema.optional(Schema.String),
+  upc: Schema.optional(Schema.String)
 });
 
 export const externalUrlsSchema = Schema.Struct({
-  spotify: Schema.optional(Schema.String),
+  spotify: Schema.optional(Schema.String)
 });
 
 export const imageSchema = Schema.Struct({
   url: Schema.String,
   height: Schema.NullOr(Schema.Number),
-  width: Schema.NullOr(Schema.Number),
+  width: Schema.NullOr(Schema.Number)
 });
 
 export const PageSchema = <T>(itemSchema: Schema.Schema<T>) =>
@@ -41,7 +41,7 @@ export const PageSchema = <T>(itemSchema: Schema.Schema<T>) =>
     offset: Schema.Number,
     previous: Schema.NullOr(Schema.String),
     total: Schema.Number,
-    items: Schema.Array(itemSchema),
+    items: Schema.Array(itemSchema)
   });
 
 export const PagedSetSchema = <T>(itemSchema: Schema.Schema<T>) =>
@@ -51,14 +51,14 @@ export const PagedSetSchema = <T>(itemSchema: Schema.Schema<T>) =>
     next: Schema.NullOr(Schema.String),
     cursors: Schema.Struct({
       after: Schema.optional(Schema.String),
-      before: Schema.optional(Schema.String),
+      before: Schema.optional(Schema.String)
     }),
     total: Schema.Number,
-    items: Schema.Array(itemSchema),
+    items: Schema.Array(itemSchema)
   });
 
 export const restrictionSchema = Schema.Struct({
-  reason: Schema.optional(Schema.Literal("market", "product", "explicit", "payment_required")),
+  reason: Schema.optional(Schema.Literal("market", "product", "explicit", "payment_required"))
 });
 
 export const SimplifiedArtistSchema = Schema.Struct({
@@ -67,7 +67,7 @@ export const SimplifiedArtistSchema = Schema.Struct({
   id: Schema.optional(Schema.String),
   name: Schema.optional(Schema.String),
   type: Schema.optional(Schema.Literal("artist")),
-  uri: Schema.optional(Schema.String),
+  uri: Schema.optional(Schema.String)
 });
 
 export const SimplifiedAlbumSchema = Schema.Struct({
@@ -83,7 +83,7 @@ export const SimplifiedAlbumSchema = Schema.Struct({
   restrictions: Schema.optional(restrictionSchema),
   type: Schema.Literal("album"),
   uri: Schema.String,
-  artists: Schema.Array(SimplifiedArtistSchema),
+  artists: Schema.Array(SimplifiedArtistSchema)
 });
 
 export const SimplifiedShowSchema = Schema.Struct({
@@ -101,5 +101,5 @@ export const SimplifiedShowSchema = Schema.Struct({
   name: Schema.String,
   type: Schema.Literal("show"),
   uri: Schema.String,
-  total_episodes: Schema.Number,
+  total_episodes: Schema.Number
 });

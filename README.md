@@ -30,7 +30,7 @@ const client = BetterMusic.withClientCredentials({
   get: async (key) => store.get(key),
   set: async (key, value) => {
     store.set(key, value);
-  },
+  }
 });
 
 const track = await client.track.get({ id: "4qDHt2ClApBBzDAvhNGWFd" });
@@ -69,7 +69,7 @@ const client = BetterMusic.withClientCredentials({
   get: async (key) => store.get(key),
   set: async (key, value) => {
     store.set(key, value);
-  },
+  }
 });
 
 const track = await client.track.get({ id: "4qDHt2ClApBBzDAvhNGWFd" });
@@ -90,7 +90,7 @@ const adapter = {
   },
   remove: async (key: string) => {
     store.delete(key);
-  },
+  }
 };
 
 const sdk = BetterMusic.withPKCE(adapter, ["user-read-private"]);

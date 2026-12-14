@@ -677,7 +677,7 @@ export type AlbumRetrievalOptions = {
    * A list of keywords that will be used to filter the response. If not supplied, all album types
    * will be returned.
    */
-  include_groups?: ("album" | "single" | "appears_on" | "compilation")[];
+  include_groups?: Array<"album" | "single" | "appears_on" | "compilation">;
   /**
    * An ISO 3166-1 alpha-2 country code
    *
@@ -746,7 +746,7 @@ export type MarketAdditionalTypesOptions = {
    * @remarks
    *   Valid types are: - `track` - `episode`
    */
-  additional_types?: ("track" | "episode")[];
+  additional_types?: Array<"track" | "episode">;
 };
 
 export type DateRangeOptions =
@@ -806,7 +806,7 @@ export type MarketFieldOptions = {
    * @remarks
    *   Valid types are: - `track` - `episode`
    */
-  additional_types?: ("track" | "episode")[];
+  additional_types?: Array<"track" | "episode">;
 };
 
 export type DetailedMarketPaginationOptions = {
@@ -849,7 +849,7 @@ export type DetailedMarketPaginationOptions = {
    * @remarks
    *   Valid types are: - `track` - `episode`
    */
-  additional_types?: ("track" | "episode")[];
+  additional_types?: Array<"track" | "episode">;
 };
 
 export type MarketExternalOptions = {

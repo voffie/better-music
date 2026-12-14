@@ -1,11 +1,6 @@
-import {
-  externalUrlsSchema,
-  imageSchema,
-  PageSchema,
-  restrictionSchema,
-  SimplifiedShowSchema,
-} from "@schemas/shared";
 import { Schema } from "effect";
+
+import { externalUrlsSchema, imageSchema, PageSchema, restrictionSchema, SimplifiedShowSchema } from "../shared.ts";
 
 export const SimplifiedEpisodeSchema = Schema.Struct({
   description: Schema.String,
@@ -26,22 +21,22 @@ export const SimplifiedEpisodeSchema = Schema.Struct({
   resume_point: Schema.optional(
     Schema.Struct({
       fully_played: Schema.Boolean,
-      resume_position_ms: Schema.Number,
-    }),
+      resume_position_ms: Schema.Number
+    })
   ),
   type: Schema.Literal("episode"),
   uri: Schema.String,
-  restrictions: Schema.optional(restrictionSchema),
+  restrictions: Schema.optional(restrictionSchema)
 });
 
 export const EpisodeSchema = Schema.Struct({
   ...SimplifiedEpisodeSchema.fields,
-  show: SimplifiedShowSchema,
+  show: SimplifiedShowSchema
 });
 
 export const SavedEpisodeSchema = Schema.Struct({
   added_at: Schema.optional(Schema.String),
-  episode: Schema.optional(EpisodeSchema),
+  episode: Schema.optional(EpisodeSchema)
 });
 
 export type GetEpisodeRequest = {
@@ -54,6 +49,7 @@ export type GetEpisodeRequest = {
 };
 
 export const GetEpisodeResponseSchema = EpisodeSchema;
+
 export type GetEpisodeResponse = Schema.Schema.Type<typeof GetEpisodeResponseSchema>;
 
 export type GetSeveralEpisodeRequest = {
@@ -62,15 +58,17 @@ export type GetSeveralEpisodeRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export const GetSeveralEpisodeResponseSchema = Schema.Struct({
-  episodes: Schema.Array(EpisodeSchema),
+  episodes: Schema.Array(EpisodeSchema)
 });
+
 export type GetSeveralEpisodeResponse = Schema.Schema.Type<typeof GetSeveralEpisodeResponseSchema>;
 
 export const GetSavedEpisodeResponseSchema = PageSchema(SavedEpisodeSchema);
+
 export type GetSavedEpisodeResponse = Schema.Schema.Type<typeof GetSavedEpisodeResponseSchema>;
 
 export type SaveEpisodeRequest = {
@@ -79,7 +77,7 @@ export type SaveEpisodeRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export type RemoveEpisodeRequest = {
@@ -88,7 +86,7 @@ export type RemoveEpisodeRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export type CheckSavedEpisodeRequest = {
@@ -97,5 +95,5 @@ export type CheckSavedEpisodeRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };

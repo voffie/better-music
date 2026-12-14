@@ -6,6 +6,7 @@
     "music",
     "typescript"
   ],
+  "homepage": "https://github.com/voffie/better-music#readme",
   "bugs": {
     "url": "https://github.com/voffie/better-music/issues"
   },
@@ -25,38 +26,52 @@
     "url": "git+https://github.com/voffie/better-music.git"
   },
   "files": [
-    "dist/index.d.mts",
-    "dist/index.mjs"
+    "dist/**/*.js",
+    "dist/**/*.js.map",
+    "dist/**/*.d.ts",
+    "dist/**/*d.ts.map"
   ],
   "type": "module",
-  "main": "./dist/index.mjs",
-  "module": "./dist/index.mjs",
-  "types": "./dist/index.d.mts",
+  "sideEffects": false,
   "exports": {
-    ".": {
-      "types": "./dist/index.d.mts",
-      "import": "./dist/index.mjs",
-      "default": "./dist/index.mjs"
-    }
+    ".": "./src/index.ts"
+  },
+  "publishConfig": {
+    "exports": {
+      ".": "./dist/index.js"
+    },
+    "access": "public",
+    "provenance": true
   },
   "scripts": {
-    "build": "tsdown",
-    "prepublishOnly": "pnpm build",
-    "check": "tsc --noEmit",
-    "lint": "oxlint .",
-    "fmt": "oxfmt .",
-    "fmt:check": "oxfmt --check ."
+    "build": "tsc -b tsconfig.json && pnpm babel",
+    "babel": "babel dist --plugins annotate-pure-calls --out-dir dist --source-maps",
+    "test": "vitest run",
+    "coverage": "vitest run --coverage",
+    "check": "tsc -b tsconfig.json",
+    "lint": "oxlint -f unix && oxfmt --check .",
+    "lint-fix": "oxlint --fix && oxfmt ."
   },
   "dependencies": {
     "@effect/platform": "0.96.1",
     "effect": "3.21.2"
   },
   "devDependencies": {
+    "@babel/cli": "^8.0.6",
+    "@babel/core": "^8.0.6",
+    "@babel/plugin-transform-export-namespace-from": "^8.0.1",
+    "@babel/plugin-transform-modules-commonjs": "^8.0.1",
+    "@cloudflare/oxlint-config": "0.2.0",
     "@effect/language-service": "0.85.1",
-    "@types/node": "latest",
-    "oxfmt": "0.47.0",
-    "oxlint": "1.62.0",
-    "tsdown": "0.21.10",
-    "typescript": "6.0.3"
+    "@effect/tsgo": "^0.51.0",
+    "@oxlint/plugins": "^1.86.0",
+    "@types/node": "^26.6.4",
+    "@vitest/coverage-v8": "^5.0.3",
+    "babel-plugin-annotate-pure-calls": "^0.5.0",
+    "oxfmt": "^0.72.0",
+    "oxlint": "^1.86.0",
+    "tsrs": "7.1.0-beta.tsrs5",
+    "typescript": "^7.0.2",
+    "vitest": "^5.0.3"
   }
 }

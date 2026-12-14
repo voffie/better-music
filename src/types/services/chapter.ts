@@ -1,6 +1,7 @@
-import { SimplifiedAudiobookSchema } from "@schemas/services/audiobook";
-import { externalUrlsSchema, imageSchema, restrictionSchema } from "@schemas/shared";
 import { Schema } from "effect";
+
+import { externalUrlsSchema, imageSchema, restrictionSchema } from "../shared.ts";
+import { SimplifiedAudiobookSchema } from "./audiobook.ts";
 
 export const SimplifiedChapterSchema = Schema.Struct({
   chapter_number: Schema.Number,
@@ -20,17 +21,17 @@ export const SimplifiedChapterSchema = Schema.Struct({
   resume_point: Schema.optional(
     Schema.Struct({
       fully_played: Schema.optional(Schema.Boolean),
-      resume_position_ms: Schema.optional(Schema.Number),
-    }),
+      resume_position_ms: Schema.optional(Schema.Number)
+    })
   ),
   type: Schema.Literal("chapter"),
   uri: Schema.String,
-  restrictions: Schema.optional(restrictionSchema),
+  restrictions: Schema.optional(restrictionSchema)
 });
 
 export const ChapterSchema = Schema.Struct({
   ...SimplifiedChapterSchema.fields,
-  audiobook: Schema.suspend(() => SimplifiedAudiobookSchema),
+  audiobook: Schema.suspend(() => SimplifiedAudiobookSchema)
 });
 
 export type GetChapterRequest = {
@@ -43,6 +44,7 @@ export type GetChapterRequest = {
 };
 
 export const GetChapterResponseSchema = ChapterSchema;
+
 export type GetChapterResponse = Schema.Schema.Type<typeof GetChapterResponseSchema>;
 
 export type GetSeveralChapterRequest = {
@@ -51,10 +53,11 @@ export type GetSeveralChapterRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export const GetSeveralChapterResponseSchema = Schema.Struct({
-  chapters: Schema.Array(Schema.NullOr(ChapterSchema)),
+  chapters: Schema.Array(Schema.NullOr(ChapterSchema))
 });
+
 export type GetSeveralChapterResponse = Schema.Schema.Type<typeof GetSeveralChapterResponseSchema>;

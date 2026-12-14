@@ -1,11 +1,11 @@
-import { ArtistSchema } from "@schemas/services/artist";
-import { SimplifiedAudiobookSchema } from "@schemas/services/audiobook";
-import { SimplifiedEpisodeSchema } from "@schemas/services/episode";
-import { PlaylistItemsSchema } from "@schemas/services/playlist";
-import { PageSchema, SimplifiedAlbumSchema, SimplifiedShowSchema } from "@schemas/shared";
 import { Schema } from "effect";
 
-import { TrackSchema } from "./track";
+import { PageSchema, SimplifiedAlbumSchema, SimplifiedShowSchema } from "../shared.ts";
+import { ArtistSchema } from "./artist.ts";
+import { SimplifiedAudiobookSchema } from "./audiobook.ts";
+import { SimplifiedEpisodeSchema } from "./episode.ts";
+import { PlaylistItemsSchema } from "./playlist.ts";
+import { TrackSchema } from "./track.ts";
 
 export type SearchRequest = {
   /**
@@ -27,7 +27,7 @@ export type SearchRequest = {
    * A list of item types to search across. Search results include hits from all the specified item
    * types.
    */
-  types: ("album" | "artist" | "playlist" | "track" | "show" | "episode" | "audiobook")[];
+  types: Array<"album" | "artist" | "playlist" | "track" | "show" | "episode" | "audiobook">;
 };
 
 export const SearchResponseSchema = Schema.Struct({
@@ -37,6 +37,7 @@ export const SearchResponseSchema = Schema.Struct({
   playlists: Schema.optional(PageSchema(PlaylistItemsSchema)),
   shows: Schema.optional(PageSchema(SimplifiedShowSchema)),
   episodes: Schema.optional(PageSchema(SimplifiedEpisodeSchema)),
-  audiobooks: Schema.optional(PageSchema(SimplifiedAudiobookSchema)),
+  audiobooks: Schema.optional(PageSchema(SimplifiedAudiobookSchema))
 });
+
 export type SearchResponse = Schema.Schema.Type<typeof SearchResponseSchema>;

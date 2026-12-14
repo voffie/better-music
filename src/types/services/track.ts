@@ -1,12 +1,13 @@
+import { Schema } from "effect";
+
 import {
   externalIdsSchema,
   externalUrlsSchema,
   restrictionSchema,
   SimplifiedArtistSchema,
   SimplifiedAlbumSchema,
-  PageSchema,
-} from "@schemas/shared";
-import { Schema } from "effect";
+  PageSchema
+} from "../shared.ts";
 
 export const SimplifiedTrackSchema = Schema.Struct({
   artists: Schema.Array(SimplifiedArtistSchema),
@@ -22,18 +23,18 @@ export const SimplifiedTrackSchema = Schema.Struct({
   track_number: Schema.optional(Schema.Number),
   type: Schema.optional(Schema.Literal("track")),
   uri: Schema.optional(Schema.String),
-  is_local: Schema.optional(Schema.Boolean),
+  is_local: Schema.optional(Schema.Boolean)
 });
 
 export const TrackSchema = Schema.Struct({
   ...SimplifiedTrackSchema.fields,
   album: Schema.optional(SimplifiedAlbumSchema),
-  external_ids: Schema.optional(externalIdsSchema),
+  external_ids: Schema.optional(externalIdsSchema)
 });
 
 export const SavedTrackSchema = Schema.Struct({
   added_at: Schema.optional(Schema.String),
-  track: Schema.optional(TrackSchema),
+  track: Schema.optional(TrackSchema)
 });
 
 export type GetTrackRequest = {
@@ -46,6 +47,7 @@ export type GetTrackRequest = {
 };
 
 export const GetTrackResponseSchema = TrackSchema;
+
 export type GetTrackResponse = Schema.Schema.Type<typeof GetTrackResponseSchema>;
 
 export type GetSeveralTrackRequest = {
@@ -54,15 +56,17 @@ export type GetSeveralTrackRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export const GetSeveralTrackResponseSchema = Schema.Struct({
-  tracks: Schema.Array(TrackSchema),
+  tracks: Schema.Array(TrackSchema)
 });
+
 export type GetSeveralTrackResponse = Schema.Schema.Type<typeof GetSeveralTrackResponseSchema>;
 
 export const GetSavedTrackResponseSchema = PageSchema(SavedTrackSchema);
+
 export type GetSavedTrackResponse = Schema.Schema.Type<typeof GetSavedTrackResponseSchema>;
 
 export type SaveTrackRequest = {
@@ -72,14 +76,14 @@ export type SaveTrackRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids?: string[];
+  ids?: Array<string>;
   /**
    * A list of objects containing track IDs with their corresponding timestamps. Each object must
    * include a track ID and an added_at timestamp. This allows you to specify when tracks were added
    * to maintain a specific chronological order. Maximum: 50 IDs. If this field is used any IDs
    * present in the `ids` field will be ignored.
    */
-  timestamped_ids?: {
+  timestamped_ids?: Array<{
     /**
      * The Spotify ID for the track.
      *
@@ -92,7 +96,7 @@ export type SaveTrackRequest = {
      * positions in the library's chronological order.
      */
     added_at: string;
-  }[];
+  }>;
 };
 
 export type RemoveTrackRequest = {
@@ -101,7 +105,7 @@ export type RemoveTrackRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export type CheckSavedTrackRequest = {
@@ -110,5 +114,5 @@ export type CheckSavedTrackRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };

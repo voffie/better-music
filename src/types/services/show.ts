@@ -1,15 +1,16 @@
-import { SimplifiedEpisodeSchema } from "@schemas/services/episode";
-import { PageSchema, SimplifiedShowSchema } from "@schemas/shared";
 import { Schema } from "effect";
+
+import { PageSchema, SimplifiedShowSchema } from "../shared.ts";
+import { SimplifiedEpisodeSchema } from "./episode.ts";
 
 export const ShowSchema = Schema.Struct({
   ...SimplifiedShowSchema.fields,
-  episodes: PageSchema(SimplifiedEpisodeSchema),
+  episodes: PageSchema(SimplifiedEpisodeSchema)
 });
 
 export const SavedShowSchema = Schema.Struct({
   added_at: Schema.optional(Schema.String),
-  show: Schema.optional(SimplifiedShowSchema),
+  show: Schema.optional(SimplifiedShowSchema)
 });
 
 export type GetShowRequest = {
@@ -22,6 +23,7 @@ export type GetShowRequest = {
 };
 
 export const GetShowResponseSchema = ShowSchema;
+
 export type GetShowResponse = Schema.Schema.Type<typeof GetShowResponseSchema>;
 
 export type GetSeveralShowRequest = {
@@ -30,12 +32,13 @@ export type GetSeveralShowRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export const GetSeveralShowResponseSchema = Schema.Struct({
-  shows: Schema.Array(ShowSchema),
+  shows: Schema.Array(ShowSchema)
 });
+
 export type GetSeveralShowResponse = Schema.Schema.Type<typeof GetSeveralShowResponseSchema>;
 
 export type GetShowEpisodeRequest = {
@@ -48,9 +51,11 @@ export type GetShowEpisodeRequest = {
 };
 
 export const GetShowEpisodeResponseSchema = PageSchema(SimplifiedEpisodeSchema);
+
 export type GetShowEpisodeResponse = Schema.Schema.Type<typeof GetShowEpisodeResponseSchema>;
 
 export const GetSavedShowResponseSchema = PageSchema(SavedShowSchema);
+
 export type GetSavedShowResponse = Schema.Schema.Type<typeof GetSavedShowResponseSchema>;
 
 export type SaveShowRequest = {
@@ -59,7 +64,7 @@ export type SaveShowRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export type RemoveShowRequest = {
@@ -68,7 +73,7 @@ export type RemoveShowRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export type CheckSavedShowRequest = {
@@ -77,5 +82,5 @@ export type CheckSavedShowRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };

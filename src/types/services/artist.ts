@@ -1,11 +1,11 @@
-import { TrackSchema } from "@schemas/services/track";
-import { imageSchema, PageSchema, SimplifiedAlbumSchema } from "@schemas/shared";
-import { SimplifiedArtistSchema } from "@schemas/shared";
 import { Schema } from "effect";
+
+import { imageSchema, PageSchema, SimplifiedAlbumSchema, SimplifiedArtistSchema } from "../shared.ts";
+import { TrackSchema } from "./track.ts";
 
 export const ArtistSchema = Schema.Struct({
   ...SimplifiedArtistSchema.fields,
-  images: Schema.optional(Schema.Array(imageSchema)),
+  images: Schema.optional(Schema.Array(imageSchema))
 });
 
 export type GetArtistRequest = {
@@ -18,6 +18,7 @@ export type GetArtistRequest = {
 };
 
 export const GetArtistResponseSchema = ArtistSchema;
+
 export type GetArtistResponse = Schema.Schema.Type<typeof GetArtistResponseSchema>;
 
 export type GetSeveralArtistRequest = {
@@ -26,10 +27,11 @@ export type GetSeveralArtistRequest = {
    *
    * @see {@link https://developer.spotify.com/documentation/web-api/concepts/spotify-uris-ids|Spotify IDs}
    */
-  ids: string[];
+  ids: Array<string>;
 };
 
 export const GetSeveralArtistResponseSchema = Schema.Array(ArtistSchema);
+
 export type GetSeveralArtistResponse = Schema.Schema.Type<typeof GetSeveralArtistResponseSchema>;
 
 export type GetArtistAlbumRequest = {
@@ -44,9 +46,10 @@ export type GetArtistAlbumRequest = {
 export const GetArtistAlbumResponseSchema = PageSchema(
   Schema.Struct({
     ...SimplifiedAlbumSchema.fields,
-    album_group: Schema.String,
-  }),
+    album_group: Schema.String
+  })
 );
+
 export type GetArtistAlbumResponse = Schema.Schema.Type<typeof GetArtistAlbumResponseSchema>;
 
 export type GetArtistTopTracksRequest = {
@@ -59,6 +62,5 @@ export type GetArtistTopTracksRequest = {
 };
 
 export const GetArtistTopTracksResponseSchema = Schema.Array(TrackSchema);
-export type GetArtistTopTracksResponse = Schema.Schema.Type<
-  typeof GetArtistTopTracksResponseSchema
->;
+
+export type GetArtistTopTracksResponse = Schema.Schema.Type<typeof GetArtistTopTracksResponseSchema>;
