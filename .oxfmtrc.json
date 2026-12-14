@@ -1,0 +1,22 @@
+{
+  "$schema": "./node_modules/oxfmt/configuration_schema.json",
+  "bracketSameLine": true,
+  "ignorePatterns": [
+    "**/dist",
+    "**/build",
+    "**/.tsbuildinfo",
+    "**/.*",
+    "!.changeset",
+    "!.changeset/**/*",
+    "!.github",
+    "!.github/**/*",
+    "!.gitignore",
+    "apps/docs",
+    "packages/devtools/src/lib/components/ui/**/*"
+  ],
+  "sortImports": true,
+  "sortTailwindcss": true,
+  "svelte": true,
+  "printWidth": 120,
+  "trailingComma": "none"
+}
